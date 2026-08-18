@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>舊山線虛擬田野調查 · 勝興／龍騰／泰安</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --brick:#9c3d2e;        /* 磚紅 */
+    --brick-dark:#6e2a1f;
+    --rust:#c0692c;         /* 鐵鏽 */
+    --rust-soft:#d98a4a;
+    --wood:#5b4331;         /* 木質 */
+    --ink:#3a2a20;          /* 深棕字 */
+    --ink-soft:#6b5847;
+    --paper:#f3e9d6;        /* 舊紙 */
+    --paper-2:#fbf5e8;      /* 車票底 */
+    --line:#c9b48f;
+    --green:#5e6b45;        /* 山林綠點綴 */
+    --ok:#5a7d4f;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:"Noto Sans TC",sans-serif;
+    font-size:18px; line-height:1.75; color:var(--ink);
+    background:
+      radial-gradient(circle at 12% -10%, rgba(192,105,44,.10), transparent 40%),
+      radial-gradient(circle at 90% 0%, rgba(156,61,46,.08), transparent 42%),
+      var(--paper);
+    -webkit-text-size-adjust:100%;
+  }
+  .wrap{max-width:760px;margin:0 auto;padding:0 16px 96px;}
+
+  /* 頂部：鐵軌枕木紋 + 標頭 */
+  .rail{height:14px;background:
+     repeating-linear-gradient(90deg,var(--wood) 0 8px,transparent 8px 20px);
+     border-bottom:3px solid var(--brick-dark);opacity:.7;}
+  header.top{
+    background:linear-gradient(180deg,var(--brick),var(--brick-dark));
+    color:var(--paper-2);padding:22px 16px 18px;text-align:center;
+    border-bottom:4px solid var(--rust);
+  }
+  header.top .kicker{font-size:14px;letter-spacing:3px;opacity:.85;margin:0 0 4px;}
+  header.top h1{font-family:"Noto Serif TC",serif;font-weight:900;
+     font-size:26px;margin:0;letter-spacing:1px;line-height:1.3;}
+  header.top .sub{font-size:14.5px;opacity:.9;margin-top:6px;}
+
+  /* 進度條 */
+  .progress{position:sticky;top:0;z-index:20;background:var(--paper);
+     border-bottom:1px dashed var(--line);padding:10px 16px;
+     display:none;align-items:center;gap:10px;}
+  .progress .bar{flex:1;height:8px;background:#e4d6ba;border-radius:99px;overflow:hidden;}
+  .progress .bar > span{display:block;height:100%;width:0;
+     background:linear-gradient(90deg,var(--rust),var(--brick));transition:width .4s ease;}
+  .progress .txt{font-size:14px;font-weight:700;color:var(--brick-dark);white-space:nowrap;}
+
+  /* 車票卡 */
+  .ticket{background:var(--paper-2);border:2px dashed var(--rust);
+     border-radius:14px;padding:20px;margin:20px 0;position:relative;
+     box-shadow:0 6px 18px rgba(94,53,32,.10);}
+  .ticket::before,.ticket::after{content:"";position:absolute;width:20px;height:20px;
+     background:var(--paper);border-radius:50%;top:50%;transform:translateY(-50%);}
+  .ticket::before{left:-11px;} .ticket::after{right:-11px;}
+
+  .badge{display:inline-block;background:var(--brick);color:var(--paper-2);
+     font-weight:700;font-size:14px;padding:3px 12px;border-radius:99px;letter-spacing:1px;}
+  .county{font-size:13.5px;color:var(--ink-soft);margin-left:8px;}
+  h2.st{font-family:"Noto Serif TC",serif;font-weight:900;font-size:23px;
+     margin:12px 0 4px;color:var(--brick-dark);}
+  .intro{background:rgba(192,105,44,.10);border-left:4px solid var(--rust);
+     padding:12px 14px;border-radius:0 8px 8px 0;margin:12px 0 6px;font-size:17px;color:var(--wood);}
+
+  /* 地圖檢視 */
+  .viewer{margin:16px 0;}
+  .tabs{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px;}
+  .tab{font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;
+     border:1.5px solid var(--rust);background:var(--paper-2);color:var(--brick-dark);
+     padding:8px 14px;border-radius:99px;min-height:40px;}
+  .tab.is-active{background:var(--brick);color:var(--paper-2);border-color:var(--brick);}
+  .open{margin-left:auto;font-size:14px;color:var(--rust);text-decoration:none;font-weight:700;
+     padding:8px 6px;min-height:40px;display:inline-flex;align-items:center;}
+  .frame{width:100%;height:300px;border:2px solid var(--wood);border-radius:12px;
+     overflow:hidden;background:#e9dec6;}
+  .frame iframe{width:100%;height:100%;border:0;display:block;}
+  .hint{font-size:13.5px;color:var(--ink-soft);margin-top:6px;}
+  @media(min-width:640px){.frame{height:460px;}}
+
+  /* 任務欄位 */
+  .task-h{font-weight:700;color:var(--wood);margin:22px 0 8px;font-size:17px;
+     display:flex;align-items:center;gap:8px;}
+  .task-h::before{content:"";width:10px;height:10px;background:var(--rust);
+     border-radius:2px;transform:rotate(45deg);display:inline-block;}
+  label.f{display:block;font-weight:500;margin:14px 0 6px;font-size:16.5px;color:var(--ink);}
+  .qtag{display:inline-block;font-size:12.5px;font-weight:700;letter-spacing:.5px;
+     padding:2px 9px;border-radius:6px;margin-right:8px;color:#fff;}
+  .qtag.what{background:var(--green);}
+  .qtag.why{background:var(--rust);}
+  .qtag.how{background:var(--brick);}
+  textarea,input[type=text],select{
+     width:100%;font-family:inherit;font-size:16.5px;color:var(--ink);
+     background:#fffdf7;border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;}
+  textarea{min-height:70px;resize:vertical;line-height:1.6;}
+  input[type=text]:focus,textarea:focus,select:focus{outline:none;border-color:var(--rust);
+     box-shadow:0 0 0 3px rgba(192,105,44,.18);}
+
+  /* 首頁 */
+  .lead{font-size:17px;color:var(--wood);}
+  .id-row{display:flex;gap:12px;flex-wrap:wrap;margin:16px 0 6px;}
+  .id-row .fld{flex:1;min-width:140px;}
+  .route{margin:18px 0;padding:0;list-style:none;}
+  .route li{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px dashed var(--line);}
+  .route li:last-child{border-bottom:0;}
+  .route .num{flex:none;width:30px;height:30px;border-radius:50%;background:var(--brick);
+     color:var(--paper-2);font-weight:700;display:flex;align-items:center;justify-content:center;font-size:15px;}
+  .route .rt{font-size:15.5px;} .route .rt b{color:var(--brick-dark);}
+  .route .rt .role{color:var(--rust);font-weight:700;}
+
+  /* 按鈕 */
+  .nav{display:flex;gap:12px;margin-top:26px;}
+  .btn{font-family:inherit;font-size:17px;font-weight:700;cursor:pointer;border-radius:99px;
+     padding:13px 22px;min-height:50px;border:2px solid var(--brick);}
+  .btn.primary{background:var(--brick);color:var(--paper-2);flex:1;}
+  .btn.primary:hover{background:var(--brick-dark);}
+  .btn.ghost{background:transparent;color:var(--brick-dark);}
+  .btn.ghost:hover{background:rgba(156,61,46,.08);}
+  .btn.wide{width:100%;}
+  .btn:disabled{opacity:.4;cursor:not-allowed;}
+
+  /* 比較表 */
+  table.cmp{width:100%;border-collapse:collapse;margin:8px 0;font-size:15.5px;}
+  table.cmp th,table.cmp td{border:1px solid var(--line);padding:9px 8px;text-align:left;vertical-align:top;}
+  table.cmp th{background:rgba(156,61,46,.10);color:var(--brick-dark);font-size:14px;}
+  table.cmp td .role{font-weight:700;color:var(--rust);font-size:14px;}
+  table.cmp select{font-size:15px;padding:8px;}
+  .cmp-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+
+  /* 報告 */
+  .report-box{background:#fffdf7;border:1.5px solid var(--line);border-radius:12px;
+     padding:16px;white-space:pre-wrap;font-size:15.5px;line-height:1.7;color:var(--ink);
+     max-height:60vh;overflow:auto;}
+  .exports{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0;}
+  .exports .btn{flex:1;min-width:130px;font-size:15.5px;padding:11px 14px;}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);
+     background:var(--ink);color:var(--paper-2);padding:11px 20px;border-radius:99px;font-size:15px;
+     opacity:0;pointer-events:none;transition:.3s;z-index:60;}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+  .foot{text-align:center;font-size:13px;color:var(--ink-soft);margin-top:30px;line-height:1.7;}
+  .foot a{color:var(--rust);}
+  .clear{display:block;margin:14px auto 0;background:none;border:0;color:var(--ink-soft);
+     font-size:13.5px;text-decoration:underline;cursor:pointer;font-family:inherit;}
+  .view{display:none;} .view.active{display:block;animation:fade .35s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+  canvas#confetti{position:fixed;inset:0;pointer-events:none;z-index:50;display:none;}
+  .done-badge{text-align:center;margin:10px 0 4px;}
+  .done-badge .seal{display:inline-block;font-family:"Noto Serif TC",serif;font-weight:900;
+     color:var(--brick);border:3px double var(--brick);border-radius:50%;
+     width:96px;height:96px;line-height:1.15;display:flex;flex-direction:column;
+     align-items:center;justify-content:center;font-size:16px;transform:rotate(-8deg);}
+  .sound-toggle{position:absolute;top:14px;right:14px;background:rgba(255,255,255,.15);
+     border:1px solid rgba(255,255,255,.4);color:var(--paper-2);font-family:inherit;
+     font-size:12.5px;padding:5px 10px;border-radius:99px;cursor:pointer;}
+</style>
+</head>
+<body>
+  <div class="rail"></div>
+  <header class="top">
+    <button class="sound-toggle" id="soundToggle" aria-pressed="true">🔊 音效</button>
+    <p class="kicker">舊山線 · 虛擬田野調查</p>
+    <h1>讀一條被留下來的鐵路</h1>
+    <p class="sub">勝興 · 龍騰斷橋 · 大安溪鐵橋 · 泰安 ｜ 興建 · 傷痕 · 重生</p>
+  </header>
+
+  <div class="progress" id="progress">
+    <span class="txt" id="progTxt">第 1／共 5 站</span>
+    <div class="bar"><span id="progFill"></span></div>
+  </div>
+
+  <div class="wrap">
+
+    <!-- 首頁 -->
+    <section class="view active" id="v-intro">
+      <div class="ticket">
+        <span class="badge">出發前</span>
+        <h2 class="st">歡迎登上這班「時光列車」</h2>
+        <p class="lead">1998 年 9 月 23 日晚上，最後一班列車駛離舊山線，這條翻山越嶺的鐵路就此走入歷史。但它沒有真正消失——木造老站、震斷的紅磚拱橋、跨溪的花樑鋼橋，都被留了下來。今天，你要沿著它由北往南「走一遍」，用眼睛把這段歷史讀出來。</p>
+        <p class="lead">全程 5 站，橫跨苗栗三義到台中后里。每一站主打一個階段：<b>為何而建 → 留下什麼傷痕 → 如何重生</b>。走完後，你會產出一份自己的鐵道踏查報告。</p>
+
+        <ul class="route">
+          <li><span class="num">1</span><span class="rt"><b>勝興車站</b>（苗栗三義）· <span class="role">興建</span>：西部幹線最高點、日式木造站房</span></li>
+          <li><span class="num">2</span><span class="rt"><b>龍騰斷橋（魚藤坪斷橋）</b>（苗栗三義）· <span class="role">傷痕</span>：地震震斷的紅磚拱</span></li>
+          <li><span class="num">3</span><span class="rt"><b>舊山線鐵道自行車</b>（三義）· <span class="role">重生</span>：廢線變 Rail Bike</span></li>
+          <li><span class="num">4</span><span class="rt"><b>大安溪鐵橋（花樑鋼橋）</b>· <span class="role">跨界</span>：過大安溪＝苗栗↔台中界線</span></li>
+          <li><span class="num">5</span><span class="rt"><b>泰安舊車站</b>（台中后里）· <span class="role">保存</span>：抵達台中、古蹟老站</span></li>
+        </ul>
+
+        <div class="id-row">
+          <div class="fld"><label class="f" for="sName">姓名</label>
+            <input type="text" id="sName" placeholder="你的名字"></div>
+          <div class="fld"><label class="f" for="sSeat">座號／班級</label>
+            <input type="text" id="sSeat" placeholder="例：305-12"></div>
+        </div>
+        <p class="hint">你的作答會自動存在這台裝置的瀏覽器裡，重新開啟也不會不見。</p>
+
+        <div class="nav">
+          <button class="btn primary wide" id="startBtn">出發，開始調查 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5 站容器（由 JS 產生內容） -->
+    <section class="view" id="v-station">
+      <div class="ticket" id="stationCard"></div>
+      <div class="nav">
+        <button class="btn ghost" id="stPrev">← 上一步</button>
+        <button class="btn primary" id="stNext" style="flex:1;">下一站 →</button>
+      </div>
+    </section>
+
+    <!-- 比較區 -->
+    <section class="view" id="v-compare">
+      <div class="ticket">
+        <span class="badge">跨站比較</span>
+        <h2 class="st">把五站放在一起看</h2>
+        <p class="intro">走完全線，回頭比較：每一站留下的「遺構」現在是什麼狀態？它們合起來，說出了一個怎樣的故事？</p>
+        <div class="cmp-wrap">
+          <table class="cmp" id="cmpTable">
+            <thead><tr><th style="min-width:150px;">調查站 · 歷史角色</th><th style="min-width:170px;">這一站的遺構現況</th><th style="min-width:150px;">我的一句觀察</th></tr></thead>
+            <tbody id="cmpBody"></tbody>
+          </table>
+        </div>
+        <label class="f" for="cmpNote" style="margin-top:18px;">我的跨站歸納：從五站看，舊山線是怎麼一路走過「興建 → 受創 → 重生」的？</label>
+        <textarea id="cmpNote" placeholder="把你在各站的觀察串成一段話…"></textarea>
+      </div>
+      <div class="nav">
+        <button class="btn ghost" id="cmpPrev">← 上一步</button>
+        <button class="btn primary" id="cmpNext" style="flex:1;">前往總結報告 →</button>
+      </div>
+    </section>
+
+    <!-- 報告區 -->
+    <section class="view" id="v-report">
+      <div class="ticket">
+        <div class="done-badge"><span class="seal">舊山線<br>踏查<br>完成</span></div>
+        <h2 class="st" style="text-align:center;">你的鐵道踏查報告</h2>
+        <label class="f" for="reflect">最後一題 · 反思：如果你是文化資產審議委員，你會主張把舊山線列為「世界遺產潛力點」嗎？請用這趟踏查看到的證據，支持你的立場。</label>
+        <textarea id="reflect" placeholder="寫下你的立場與理由…" style="min-height:100px;"></textarea>
+
+        <div class="task-h" style="margin-top:22px;">彙整結果</div>
+        <div class="report-box" id="reportBox">（填完上面後，報告會自動出現在這裡）</div>
+
+        <div class="exports">
+          <button class="btn primary" id="copyBtn">📋 複製文字</button>
+          <button class="btn ghost" id="txtBtn">⬇️ 下載 .txt</button>
+          <button class="btn ghost" id="jsonBtn">⬇️ 下載 .json</button>
+          <button class="btn ghost" id="printBtn">🖨️ 列印</button>
+        </div>
+      </div>
+      <div class="nav">
+        <button class="btn ghost" id="repPrev">← 回比較區</button>
+      </div>
+      <button class="clear" id="clearBtn">清除我的所有紀錄</button>
+      <p class="foot">
+        本頁免任何地圖 API key，可直接開啟，也能部署到 GitHub Pages 分享。<br>
+        資料只存在你的瀏覽器本機（localStorage）。地圖與街景由 Google 提供，需連網顯示。
+      </p>
+    </section>
+
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <canvas id="confetti"></canvas>
+
+<script>
+/* ---------- 站點資料（從對話設計帶入） ---------- */
+const STATIONS = [
+  {
+    id:'s1', name:'勝興車站', badge:'第 1 站 · 興建', county:'苗栗縣三義鄉',
+    lat:'24.38823', lng:'120.78205', query:'勝興車站', def:'street',
+    intro:'你正站在西部幹線的最高點——海拔 402 公尺，四周被群山層層包夾。日本人為什麼要把鐵路修到這麼高、這麼難的地方？先在街景裡看看這棟不用一根釘子的木造老站，再切到衛星圖，看它被什麼地形困住。',
+    obs:[
+      {id:'o1', label:'我看到的站房特徵（材料、屋簷形式、顏色…）', ph:'例如：木造、傾斜屋簷、虎牙式…'},
+      {id:'o2', label:'切到「衛星」圖：車站四周被什麼地形包圍？', ph:'例如：被山谷／丘陵環抱…'}
+    ],
+    q:[
+      {id:'qw', c:'what', t:'What 看到什麼', label:'站房用什麼材料蓋的？站牌紀念碑上標的海拔是幾公尺？'},
+      {id:'qy', c:'why',  t:'Why 為什麼',  label:'為什麼舊山線要翻越這片山地、而不走平地？（想想 1900 年代的地形與工程能力）'},
+      {id:'qh', c:'how',  t:'How 再延伸', label:'如果你是當年的工程師，會怎麼克服「把鐵路一路爬上 402 公尺」的難題？'}
+    ]
+  },
+  {
+    id:'s2', name:'龍騰斷橋（魚藤坪斷橋）', badge:'第 2 站 · 傷痕', county:'苗栗縣三義鄉',
+    lat:'24.37565', lng:'120.77765', query:'龍騰斷橋', def:'street',
+    intro:'眼前只剩紅磚砌成的一座座拱形橋墩，橋面早已不在。這座 1907 年完工、用糯米砌磚的鐵道橋，曾是山線最高的橋。它到底發生了什麼事，才變成今天的模樣？',
+    obs:[
+      {id:'o1', label:'斷橋的材料與結構（磚、石、拱形…你看到什麼？）', ph:'例如：紅磚、拱圈、花崗石…'},
+      {id:'o2', label:'「斷點」在哪裡？橋墩看起來是怎麼斷開的？', ph:'例如：上半截不見了、只剩橋墩…'}
+    ],
+    q:[
+      {id:'qw', c:'what', t:'What 看到什麼', label:'這座橋主要用什麼材料砌成？你數得出幾座橋墩？'},
+      {id:'qy', c:'why',  t:'Why 為什麼',  label:'為什麼一座橋會「斷成這樣、只剩橋墩」？（線索：1935 關刀山大地震、1999 九二一）'},
+      {id:'qh', c:'how',  t:'How 再延伸', label:'把「遺構」當成史料來讀——它能告訴我們哪些「文字紀錄不會寫」的事？'}
+    ]
+  },
+  {
+    id:'s3', name:'舊山線鐵道自行車 · 隧道段', badge:'第 3 站 · 重生', county:'苗栗縣三義鄉',
+    lat:'24.38680', lng:'120.78070', query:'舊山線鐵道自行車 勝興站', def:'sat',
+    intro:'這條 1998 年就停駛的鐵路，2018 年變成了「鐵道自行車（Rail Bike）」，載著遊客穿越一座座隧道。廢掉的東西，怎麼重新活了過來？用衛星／地圖看這條線如何在山谷與隧道間蜿蜒。',
+    obs:[
+      {id:'o1', label:'從衛星／地圖看：鐵道穿越了什麼地形（隧道、山谷、溪流…）？', ph:'例如：鑽進山洞、沿著山壁…'},
+      {id:'o2', label:'現在這段舊鐵道被拿來做什麼用途？', ph:'例如：觀光鐵道自行車…'}
+    ],
+    q:[
+      {id:'qw', c:'what', t:'What 看到什麼', label:'舊山線停駛在哪一年？這段鐵道現在變成了什麼？'},
+      {id:'qy', c:'why',  t:'Why 為什麼',  label:'為什麼要保留這條舊鐵道，而不是直接拆掉？（想想它的哪些「價值」）'},
+      {id:'qh', c:'how',  t:'How 再延伸', label:'除了鐵道自行車，你還能想到哪些「廢線再生」的方式？'}
+    ]
+  },
+  {
+    id:'s4', name:'大安溪鐵橋（花樑鋼橋）', badge:'第 4 站 · 跨界', county:'苗栗三義 ↔ 台中后里',
+    lat:'24.33128', lng:'120.75792', query:'舊山線大安溪鐵橋', def:'sat',
+    intro:'這座長達 637 公尺的花樑鋼橋，橫跨大安溪——過了這條溪，就從苗栗進入台中了。用衛星圖俯瞰它跨越河谷的樣子，感受一下鐵路要「跨過一條大溪」是多大的工程。',
+    obs:[
+      {id:'o1', label:'從衛星圖看：這座橋有多長？它跨越的是什麼（溪流、河谷…）？', ph:'例如：很長、跨過寬闊的溪床…'},
+      {id:'o2', label:'鋼橋的外型看起來如何（桁架、拱弦…）？', ph:'例如：一格一格的鋼架、拱形上弦…'}
+    ],
+    q:[
+      {id:'qw', c:'what', t:'What 看到什麼', label:'這座橋跨越哪一條溪？這條溪是哪兩個縣市的界線？'},
+      {id:'qy', c:'why',  t:'Why 為什麼',  label:'為什麼鐵路要在這裡架一座這麼長的鋼橋？（想想河谷的寬度與地形）'},
+      {id:'qh', c:'how',  t:'How 再延伸', label:'河流常常成為行政界線，你能舉出台灣其他「以河為界」的例子嗎？'}
+    ]
+  },
+  {
+    id:'s5', name:'泰安舊車站', badge:'第 5 站 · 保存', county:'台中市后里區',
+    lat:'24.32310', lng:'120.74420', query:'泰安鐵道文化園區', def:'street',
+    intro:'這是舊山線跨進台中後的第一座車站。1937 年在震災後重建的老站房，如今被指定為古蹟，變成「泰安鐵道文化園區」。走進街景看看這座停駛卻沒有被拆掉的老站——一趟旅程，在這裡收束。',
+    obs:[
+      {id:'o1', label:'站房的顏色與外觀特徵（讓你想到什麼年代？）', ph:'例如：鵝黃色、洗石子牆、蒂芬妮色窗框…'},
+      {id:'o2', label:'月台與軌道現在的狀態（還在嗎？有火車嗎？）', ph:'例如：軌道生鏽、沒有火車、變成園區…'}
+    ],
+    q:[
+      {id:'qw', c:'what', t:'What 看到什麼', label:'這座車站現在的身分是什麼？它還在營運載客嗎？'},
+      {id:'qy', c:'why',  t:'Why 為什麼',  label:'為什麼要把一個「廢站」指定為古蹟保存下來？'},
+      {id:'qh', c:'how',  t:'How 再延伸', label:'走完五站，你認為「保存一整條廢鐵路」的意義是什麼？值得嗎？'}
+    ]
+  }
+];
+const ROLE = {s1:'興建 · 最高點老站', s2:'傷痕 · 震斷紅磚拱', s3:'重生 · 廢線再利用', s4:'跨界 · 跨溪鋼橋', s5:'保存 · 古蹟老站'};
+const COND_OPTS = ['—（請選擇）','完整保存下來','半毀、只剩遺跡','再利用、變成新用途','部分保存＋部分再利用'];
+
+/* ---------- 狀態與存檔 ---------- */
+const KEY='vfs_survey_oml_v1';
+function blank(){return {student:{name:'',seat:''},answers:{},compare:{note:''},reflection:'',progress:{visited:[],done:false}};}
+let state=load();
+function load(){try{const r=localStorage.getItem(KEY);if(!r)return blank();const o=JSON.parse(r);return Object.assign(blank(),o);}catch(e){return blank();}}
+let saveT=null;
+function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}} ,120);}
+function ansSet(sid,fid,val){(state.answers[sid]=state.answers[sid]||{})[fid]=val;save();}
+function ansGet(sid,fid){return (state.answers[sid]&&state.answers[sid][fid])||'';}
+
+/* ---------- 免金鑰嵌入網址 ---------- */
+function vfsSrc(st,view){
+  if(view==='street')
+    return `https://maps.google.com/maps?layer=c&cbll=${st.lat},${st.lng}&cbp=11,0,0,0,0&hl=zh-TW&output=svembed`;
+  const t = view==='sat' ? 'k' : 'm';
+  const q = st.query ? encodeURIComponent(st.query) : `${st.lat},${st.lng}`;
+  const z = view==='sat' ? 16 : 16;
+  return `https://maps.google.com/maps?q=${q}&z=${z}&t=${t}&hl=zh-TW&output=embed`;
+}
+
+/* ---------- 導覽狀態機 ---------- */
+// step: 0=intro, 1..5=station(index step-1), 6=compare, 7=report
+let step=0;
+const views={intro:document.getElementById('v-intro'),station:document.getElementById('v-station'),
+             compare:document.getElementById('v-compare'),report:document.getElementById('v-report')};
+const progress=document.getElementById('progress');
+
+function showStep(n){
+  step=n;
+  Object.values(views).forEach(v=>v.classList.remove('active'));
+  if(n===0){views.intro.classList.add('active');progress.style.display='none';}
+  else if(n>=1&&n<=5){renderStation(n-1);views.station.classList.add('active');
+     progress.style.display='flex';
+     document.getElementById('progTxt').textContent=`第 ${n}／共 5 站`;
+     document.getElementById('progFill').style.width=(n/5*100)+'%';
+     document.getElementById('stNext').textContent = n===5 ? '前往跨站比較 →' : '下一站 →';}
+  else if(n===6){renderCompare();views.compare.classList.add('active');progress.style.display='none';}
+  else if(n===7){views.report.classList.add('active');progress.style.display='none';
+     buildReport(); celebrateOnce();}
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ---------- 產生單站 ---------- */
+function renderStation(i){
+  const st=STATIONS[i];
+  if(!state.progress.visited.includes(st.id)){state.progress.visited.push(st.id);save();}
+  const card=document.getElementById('stationCard');
+  let h=`<span class="badge">${st.badge}</span><span class="county">${st.county}</span>
+    <h2 class="st">${st.name}</h2>
+    <p class="intro">${st.intro}</p>
+    <div class="viewer">
+      <div class="tabs">
+        <button class="tab" data-v="street">街景</button>
+        <button class="tab" data-v="map">地圖</button>
+        <button class="tab" data-v="sat">衛星</button>
+        <a class="open" target="_blank" rel="noopener" href="https://www.google.com/maps/@${st.lat},${st.lng},16z">在 Google 地圖開啟 ↗</a>
+      </div>
+      <div class="frame"><iframe title="${st.name} 地圖檢視" loading="lazy" allowfullscreen
+        allow="accelerometer; gyroscope; fullscreen" referrerpolicy="no-referrer-when-downgrade"></iframe></div>
+      <p class="hint">💡 提示：可切換 <b>街景／地圖／衛星</b>。若街景一片空白，代表此點沒有街景涵蓋，改看衛星圖，或點右上「在 Google 地圖開啟」自行探索。</p>
+    </div>
+    <div class="task-h">觀察記錄</div>`;
+  st.obs.forEach(o=>{h+=`<label class="f" for="${st.id}-${o.id}">${o.label}</label>
+    <textarea id="${st.id}-${o.id}" data-s="${st.id}" data-f="${o.id}" placeholder="${o.ph}"></textarea>`;});
+  h+=`<div class="task-h">引導提問 · What → Why → How</div>`;
+  st.q.forEach(q=>{h+=`<label class="f" for="${st.id}-${q.id}"><span class="qtag ${q.c}">${q.t}</span>${q.label}</label>
+    <textarea id="${st.id}-${q.id}" data-s="${st.id}" data-f="${q.id}" placeholder="寫下你的想法…"></textarea>`;});
+  card.innerHTML=h;
+
+  // 綁定輸入 + 還原
+  card.querySelectorAll('textarea[data-s]').forEach(t=>{
+    t.value=ansGet(t.dataset.s,t.dataset.f);
+    t.addEventListener('input',()=>ansSet(t.dataset.s,t.dataset.f,t.value));
+  });
+  // 地圖切換
+  const frame=card.querySelector('iframe');
+  const tabs=card.querySelectorAll('.tab');
+  function showView(v){frame.src=vfsSrc(st,v);
+    tabs.forEach(b=>b.classList.toggle('is-active',b.dataset.v===v));}
+  tabs.forEach(b=>b.addEventListener('click',()=>showView(b.dataset.v)));
+  showView(st.def); // 依站點採用預設視角
+}
+
+/* ---------- 比較表 ---------- */
+function renderCompare(){
+  const body=document.getElementById('cmpBody');
+  let h='';
+  STATIONS.forEach(st=>{
+    const cur=(state.compare[st.id]||'');
+    let opts=COND_OPTS.map(o=>`<option ${o===cur?'selected':''}>${o}</option>`).join('');
+    h+=`<tr>
+      <td><b>${st.name.replace('（魚藤坪斷橋）','')}</b><br><span class="role">${ROLE[st.id]}</span></td>
+      <td><select data-cmp="${st.id}">${opts}</select></td>
+      <td><input type="text" data-cmpnote="${st.id}" placeholder="一句話…" value="${(state.compare[st.id+'_note']||'').replace(/"/g,'&quot;')}"></td>
+    </tr>`;
+  });
+  body.innerHTML=h;
+  body.querySelectorAll('select[data-cmp]').forEach(s=>{
+    s.addEventListener('change',()=>{state.compare[s.dataset.cmp]=s.value;save();});});
+  body.querySelectorAll('input[data-cmpnote]').forEach(inp=>{
+    inp.addEventListener('input',()=>{state.compare[inp.dataset.cmpnote+'_note']=inp.value;save();});});
+  const note=document.getElementById('cmpNote');
+  note.value=state.compare.note||'';
+  note.oninput=()=>{state.compare.note=note.value;save();};
+}
+
+/* ---------- 報告彙整 ---------- */
+function buildReport(){
+  const s=state; const nm=s.student.name||'（未填姓名）'; const seat=s.student.seat||'';
+  let L=[];
+  L.push('舊山線虛擬田野調查 · 踏查報告');
+  L.push('主題：讀一條被留下來的鐵路——舊山線勝興段的興建、傷痕與重生');
+  L.push('調查者：'+nm+(seat?'（'+seat+'）':''));
+  L.push('產出時間：'+new Date().toLocaleString('zh-TW'));
+  L.push('─────────────────────────────');
+  STATIONS.forEach((st,i)=>{
+    L.push('');
+    L.push(`【第 ${i+1} 站】${st.name}　${st.county}　—　${ROLE[st.id]}`);
+    st.obs.forEach(o=>{L.push('· '+o.label);L.push('  '+(ansGet(st.id,o.id)||'（未作答）'));});
+    st.q.forEach(q=>{L.push('· ['+q.t+'] '+q.label);L.push('  '+(ansGet(st.id,q.id)||'（未作答）'));});
+  });
+  L.push('');L.push('─── 跨站比較 ───');
+  STATIONS.forEach(st=>{
+    const cond=(s.compare[st.id]&&s.compare[st.id]!==COND_OPTS[0])?s.compare[st.id]:'（未選）';
+    const cn=s.compare[st.id+'_note']||'';
+    L.push(`· ${st.name.replace('（魚藤坪斷橋）','')}｜遺構現況：${cond}${cn?'｜'+cn:''}`);
+  });
+  L.push('');L.push('我的跨站歸納：');L.push(s.compare.note||'（未作答）');
+  L.push('');L.push('─── 反思 ───');
+  L.push('題目：是否主張把舊山線列為「世界遺產潛力點」？');
+  L.push(s.reflection||'（未作答）');
+  L.push('');L.push('─────────────────────────────');
+  L.push('舊山線全長約 15.9 公里，橫跨苗栗三義與台中后里，沿線有勝興、泰安兩座舊站，龍騰斷橋、鯉魚潭橋、大安溪橋三座橋樑與八座隧道。1998 年停駛，走入歷史；部分路段以鐵道自行車與文化園區重生。');
+  const text=L.join('\n');
+  document.getElementById('reportBox').textContent=text;
+  return text;
+}
+
+/* ---------- 匯出 ---------- */
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),1600);}
+function download(name,content,type){const b=new Blob([content],{type});const u=URL.createObjectURL(b);
+  const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
+function fileTag(){const nm=(state.student.name||'學生').replace(/\s/g,'');return '舊山線踏查_'+nm;}
+
+document.getElementById('copyBtn').addEventListener('click',()=>{const t=buildReport();
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(()=>toast('已複製到剪貼簿 ✓')).catch(()=>fallbackCopy(t));}
+  else fallbackCopy(t);});
+function fallbackCopy(t){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);
+  ta.select();try{document.execCommand('copy');toast('已複製 ✓');}catch(e){toast('請長按選取複製');}document.body.removeChild(ta);}
+document.getElementById('txtBtn').addEventListener('click',()=>{download(fileTag()+'.txt',buildReport(),'text/plain;charset=utf-8');toast('已下載 .txt');});
+document.getElementById('jsonBtn').addEventListener('click',()=>{buildReport();
+  download(fileTag()+'.json',JSON.stringify(state,null,2),'application/json');toast('已下載 .json');});
+document.getElementById('printBtn').addEventListener('click',()=>{buildReport();window.print();});
+
+/* ---------- 音效 & 完成動畫 ---------- */
+let soundOn=true;
+document.getElementById('soundToggle').addEventListener('click',function(){soundOn=!soundOn;
+  this.textContent=soundOn?'🔊 音效':'🔇 靜音';this.setAttribute('aria-pressed',soundOn);});
+function chime(){if(!soundOn)return;try{const A=new (window.AudioContext||window.webkitAudioContext)();
+  const now=A.currentTime;[523.25,659.25,783.99,1046.5].forEach((f,i)=>{const o=A.createOscillator(),g=A.createGain();
+  o.type='sine';o.frequency.value=f;o.connect(g);g.connect(A.destination);
+  const t=now+i*0.12;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.18,t+0.02);
+  g.gain.exponentialRampToValueAtTime(0.001,t+0.5);o.start(t);o.stop(t+0.5);});}catch(e){}}
+function celebrateOnce(){if(state.progress.done)return;state.progress.done=true;save();confetti();chime();}
+function confetti(){const c=document.getElementById('confetti');const ctx=c.getContext('2d');
+  c.style.display='block';c.width=innerWidth;c.height=innerHeight;
+  const cols=['#9c3d2e','#c0692c','#d98a4a','#5b4331','#5e6b45','#e9dec6'];
+  let p=Array.from({length:130},()=>({x:Math.random()*c.width,y:-20-Math.random()*c.height,
+    r:4+Math.random()*6,vy:2+Math.random()*3.5,vx:-1.5+Math.random()*3,
+    col:cols[Math.floor(Math.random()*cols.length)],rot:Math.random()*6.28,vr:-.2+Math.random()*.4}));
+  let frames=0;(function loop(){ctx.clearRect(0,0,c.width,c.height);frames++;
+    p.forEach(o=>{o.y+=o.vy;o.x+=o.vx;o.rot+=o.vr;ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.rot);
+      ctx.fillStyle=o.col;ctx.fillRect(-o.r/2,-o.r/2,o.r,o.r*.6);ctx.restore();});
+    if(frames<220)requestAnimationFrame(loop);else{c.style.display='none';ctx.clearRect(0,0,c.width,c.height);}})();}
+
+/* ---------- 綁定：首頁 / 導覽 ---------- */
+const nameEl=document.getElementById('sName'),seatEl=document.getElementById('sSeat');
+nameEl.value=state.student.name||'';seatEl.value=state.student.seat||'';
+nameEl.addEventListener('input',()=>{state.student.name=nameEl.value;save();});
+seatEl.addEventListener('input',()=>{state.student.seat=seatEl.value;save();});
+
+document.getElementById('startBtn').addEventListener('click',()=>showStep(1));
+document.getElementById('stPrev').addEventListener('click',()=>showStep(step-1));
+document.getElementById('stNext').addEventListener('click',()=>showStep(step+1));
+document.getElementById('cmpPrev').addEventListener('click',()=>showStep(5));
+document.getElementById('cmpNext').addEventListener('click',()=>showStep(7));
+document.getElementById('repPrev').addEventListener('click',()=>showStep(6));
+
+const reflectEl=document.getElementById('reflect');
+reflectEl.value=state.reflection||'';
+reflectEl.addEventListener('input',()=>{state.reflection=reflectEl.value;save();buildReport();});
+
+document.getElementById('clearBtn').addEventListener('click',()=>{
+  if(confirm('確定要清除這台裝置上的所有作答紀錄嗎？此動作無法復原。')){
+    localStorage.removeItem(KEY);state=blank();
+    nameEl.value='';seatEl.value='';reflectEl.value='';
+    showStep(0);toast('已清除紀錄');}
+});
+
+window.addEventListener('resize',()=>{const c=document.getElementById('confetti');
+  if(c.style.display==='block'){c.width=innerWidth;c.height=innerHeight;}});
+
+showStep(0);
+</script>
+</body>
+</html>
